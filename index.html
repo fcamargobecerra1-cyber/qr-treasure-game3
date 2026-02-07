@@ -16,7 +16,7 @@ body {
   font-family: Arial, sans-serif;
   background: #f4f4f4;
   text-align: center;
-  padding: 30px;
+  padding: 20px;
 }
 input, select, button {
   padding: 10px;
@@ -28,6 +28,8 @@ input, select, button {
 #reader {
   margin: auto;
   width: 300px;
+  height: 300px;
+  border: 2px solid #333;
 }
 </style>
 </head>
@@ -43,8 +45,8 @@ input, select, button {
 
   <select id="route">
     <option value="">Selecciona ruta</option>
-    <option value="A">Ruta A (1 → 7 → Final)</option>
-    <option value="B">Ruta B (7 → 1 → Final)</option>
+    <option value="A">Ruta A</option>
+    <option value="B">Ruta B</option>
   </select><br>
 
   <button onclick="startGame()">Start</button>
@@ -99,57 +101,34 @@ let startTime = 0;
 let finished = false;
 let scanner = null;
 
-/* ================= RUTAS (SIN FINAL) ================= */
+/* ================= RUTAS ================= */
 const ROUTES = {
-  A: ["QR1","QR2","QR3","QR4","QR5","QR6","QR7"],
-  B: ["QR7","QR6","QR5","QR4","QR3","QR2","QR1"]
+  A: ["QR1","QR2","QR3","QR4","QR5","QR6","QR7","QR8_FINAL"],
+  B: ["QR8_FINAL","QR7","QR6","QR5","QR4","QR3","QR2","QR1"]
 };
 
 /* ================= PISTAS ================= */
 const clues = {
-  QR1: "🌲 Estos baños están bloqueados por un árbol, ahora son almacén",
-  QR2: "☕ Esta cafetería tiene potencia, lástima que esté en obra negra",
+  QR1: "🌲 Baños bloqueados por un árbol",
+  QR2: "☕ Cafetería en obra negra",
   QR3: "🐔 Aquí murió la gallina Claudio",
-  QR4: "🗼 Esta torre se supone que da señal a Pirgua",
-  QR5: "🌊 La vecina tenía un lago… ahora está seco",
-  QR6: "🗿 Esas piedras en medio… ¿por qué estarán ahí?",
-  QR7: "🌳 Este tronco es enorme, ¿qué tan grande fue antes?",
-  QR8_FINAL: "🏁 ¡Meta final alcanzada!",
-
-  BONUS_50: "🌟 Logro escondido: -50 segundos",
-  BONUS_30: "🌟 Logro escondido: -30 segundos",
-  WINNER_1: "⭐ Ganador oculto: -60 segundos",
-  WINNER_2: "⭐ Ganador oculto: -60 segundos",
-  WINNER_3: "⭐ Ganador oculto: -60 segundos"
-};
-
-/* ================= LOGROS ================= */
-const trophyNames = {
-  QR1: "🌲 Explorador",
-  QR2: "☕ Cafetero",
-  QR3: "🐔 Testigo",
-  QR4: "🗼 Conectado",
-  QR5: "🌊 Nostálgico",
-  QR6: "🗿 Curioso",
-  QR7: "🌳 Leñador",
-  QR8_FINAL: "🏁 Finalista",
-
+  QR4: "🗼 Torre que da señal",
+  QR5: "🌊 Lago seco",
+  QR6: "🗿 Piedras misteriosas",
+  QR7: "🌳 Tronco gigante",
+  QR8_FINAL: "🏁 ¡Final!",
   BONUS_50: "🌟 Bonus -50s",
   BONUS_30: "🌟 Bonus -30s",
-  WINNER_1: "⭐ Ganador oculto",
-  WINNER_2: "⭐ Ganador oculto",
-  WINNER_3: "⭐ Ganador oculto"
+  WINNER_1: "⭐ Ganador -60s",
+  WINNER_2: "⭐ Ganador -60s",
+  WINNER_3: "⭐ Ganador -60s"
 };
 
 /* ================= INICIO ================= */
 function startGame() {
-  const nameInput = document.getElementById("name");
-  const teamInput = document.getElementById("team");
-  const routeInput = document.getElementById("route");
-
-  player = nameInput.value.trim();
-  team = teamInput.value.trim();
-  route = routeInput.value;
+  player = name.value.trim();
+  team = team.value.trim();
+  route = route.value;
 
   if (!player || !team || !route) {
     alert("Completa todos los campos");
@@ -163,16 +142,14 @@ function startGame() {
     team,
     route,
     trophies: [],
-    startTime,
+    progress: 0,
     finished: false,
     time: 0
   });
 
-  document.getElementById("login").style.display = "none";
-  document.getElementById("game").style.display = "block";
-
-  document.getElementById("playerInfo").innerText =
-    `Jugador: ${player} | Equipo: ${team} | Ruta: ${route}`;
+  login.style.display = "none";
+  game.style.display = "block";
+  playerInfo.innerText = `Jugador: ${player} | Equipo: ${team} | Ruta: ${route}`;
 
   setInterval(updateTime, 1000);
 }
@@ -180,94 +157,88 @@ function startGame() {
 /* ================= TIEMPO ================= */
 function updateTime() {
   if (finished) return;
-  document.getElementById("time").innerText =
-    `⏱ ${Math.floor((Date.now() - startTime) / 1000)} s`;
+  time.innerText = `⏱ ${Math.floor((Date.now() - startTime) / 1000)} s`;
 }
 
 /* ================= ESCANEO ================= */
 function scanQR() {
   if (finished) return;
 
-  const qr = document.getElementById("qrInput").value.trim();
+  const qr = qrInput.value.trim();
   if (!qr) return;
-
-  /* ===== BONUS Y LOGROS OCULTOS ===== */
-  if (qr.startsWith("BONUS") || qr.startsWith("WINNER")) {
-    if (qr === "BONUS_50") startTime -= 50000;
-    if (qr === "BONUS_30") startTime -= 30000;
-    if (qr.startsWith("WINNER")) startTime -= 60000;
-
-    document.getElementById("clue").innerText = clues[qr];
-    return;
-  }
 
   const ref = db.collection("games").doc(player);
 
   ref.get().then(doc => {
     const data = doc.data();
-    const routeList = ROUTES[data.route];
 
-    /* ===== FINAL ===== */
-    if (qr === "QR8_FINAL") {
-      if (data.trophies.length !== routeList.length) {
-        alert("❌ Aún no completas todas las pistas");
+    /* ===== BONUS / WINNER (máx 2 veces) ===== */
+    if (qr.startsWith("BONUS") || qr.startsWith("WINNER")) {
+      const usedTimes = data.trophies.filter(t => t === qr).length;
+      if (usedTimes >= 2) {
+        alert("⚠️ Este bonus ya se usó 2 veces");
         return;
       }
 
-      finished = true;
-      data.finished = true;
-      data.time = Math.floor((Date.now() - startTime) / 1000);
+      if (qr === "BONUS_50") startTime -= 50000;
+      if (qr === "BONUS_30") startTime -= 30000;
+      if (qr.startsWith("WINNER")) startTime -= 60000;
 
+      data.trophies.push(qr);
       ref.update(data);
-      document.getElementById("clue").innerText = clues[qr];
-      document.getElementById("rankingBox").style.display = "block";
-      loadRanking();
+
+      clue.innerText = clues[qr];
+      renderTrophies(data.trophies);
       return;
     }
 
     /* ===== RUTA NORMAL ===== */
-    const expected = routeList[data.trophies.length];
-
+    const expected = ROUTES[data.route][data.progress];
     if (qr !== expected) {
       alert("❌ QR incorrecto para esta ruta");
       return;
     }
 
     data.trophies.push(qr);
+    data.progress++;
+
+    if (qr === "QR8_FINAL") {
+      finished = true;
+      data.finished = true;
+      data.time = Math.floor((Date.now() - startTime) / 1000);
+      rankingBox.style.display = "block";
+      loadRanking();
+    }
 
     ref.update(data);
-    document.getElementById("clue").innerText = clues[qr];
+    clue.innerText = clues[qr];
     renderTrophies(data.trophies);
   });
 }
 
 /* ================= LOGROS ================= */
 function renderTrophies(list) {
-  const ul = document.getElementById("trophies");
-  ul.innerHTML = "";
+  trophies.innerHTML = "";
   list.forEach(t => {
     const li = document.createElement("li");
-    li.innerText = trophyNames[t];
-    ul.appendChild(li);
+    li.innerText = t;
+    trophies.appendChild(li);
   });
 }
 
 /* ================= RANKING ================= */
 async function loadRanking() {
-  const list = document.getElementById("ranking");
-  list.innerHTML = "";
-
+  ranking.innerHTML = "";
   const snap = await db.collection("games")
-    .where("finished", "==", true)
+    .where("finished","==",true)
     .orderBy("time")
     .limit(10)
     .get();
 
-  snap.forEach(doc => {
-    const d = doc.data();
+  snap.forEach(d => {
     const li = document.createElement("li");
-    li.innerText = `${d.team} - ${d.player} (${d.time}s)`;
-    list.appendChild(li);
+    li.innerText = `${d.data().team} - ${d.data().player} (${d.data().time}s)`;
+    ranking.appendChild(li);
   });
 }
 
@@ -278,7 +249,7 @@ function startScanner() {
     { facingMode: "environment" },
     { fps: 10, qrbox: 250 },
     qr => {
-      document.getElementById("qrInput").value = qr;
+      qrInput.value = qr;
       scanQR();
     }
   );
